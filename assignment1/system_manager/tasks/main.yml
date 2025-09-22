@@ -1,0 +1,7 @@
+# Main entry point for tasks
+- include_tasks: software.yml
+- include_tasks: users.yml
+- include_tasks: git_repos.yml
+- include_tasks: folders.yml
+- include_tasks: system_settings.yml
+

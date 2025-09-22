@@ -1,0 +1,12 @@
+- name: Set system timezone
+  timezone:
+    name: "{{ timezone }}"
+
+- name: Configure SSH password authentication
+  lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^PasswordAuthentication'
+    line: "PasswordAuthentication {{ ssh_password_auth }}"
+    state: present
+  notify: restart ssh
+

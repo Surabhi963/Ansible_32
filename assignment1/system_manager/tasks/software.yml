@@ -1,0 +1,5 @@
+- name: Install required software packages
+  package:
+    name: "{{ software_packages }}"
+    state: present
+

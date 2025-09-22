@@ -1,0 +1,4 @@
+# Internal variables for role, rarely overridden
+# You can add internal paths, configuration defaults
+internal_backup_path: "/opt/backups"
+
