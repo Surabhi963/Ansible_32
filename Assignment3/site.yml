@@ -1,0 +1,95 @@
+- name: Setup MySQL on DB server
+  hosts: db
+  become: yes
+  vars:
+    mysql_database: springdb
+    mysql_user: springuser
+    mysql_password: springpass
+  tasks:
+    - name: Update apt
+      apt:
+        update_cache: yes
+
+    - name: Install MySQL
+      apt:
+        name: mysql-server
+        state: present
+
+    - name: Allow MySQL to listen on all IPs
+      lineinfile:
+        path: /etc/mysql/mysql.conf.d/mysqld.cnf
+        regexp: '^bind-address'
+        line: 'bind-address = 0.0.0.0'
+      notify: restart mysql
+
+    - name: Create database
+      shell: "mysql -e \"CREATE DATABASE IF NOT EXISTS {{ mysql_database }};\""
+
+    - name: Create user with privileges
+      shell: |
+        mysql -e "CREATE USER IF NOT EXISTS '{{ mysql_user }}'@'%' IDENTIFIED BY '{{ mysql_password }}';"
+        mysql -e "GRANT ALL PRIVILEGES ON {{ mysql_database }}.* TO '{{ mysql_user }}'@'%'; FLUSH PRIVILEGES;"
+
+  handlers:
+    - name: restart mysql
+      service:
+        name: mysql
+        state: restarted
+
+
+- name: Setup App server (JDK, Maven, Tomcat, Deploy WAR)
+  hosts: app
+  become: yes
+  vars:
+    tomcat_version: "7.0.108"
+    tomcat_home: "/opt/tomcat/apache-tomcat-7.0.108"
+  tasks:
+    - name: Update apt
+      apt:
+        update_cache: yes
+
+    - name: Install JDK, Maven, Git, wget, tar
+      apt:
+        name:
+          - openjdk-11-jdk
+          - maven
+          - git
+          - wget
+          - tar
+        state: present
+
+    - name: Create Tomcat dir
+      file:
+        path: /opt/tomcat
+        state: directory
+
+    - name: Download Tomcat
+      get_url:
+        url: "https://archive.apache.org/dist/tomcat/tomcat-7/v{{ tomcat_version }}/bin/apache-tomcat-{{ tomcat_version }}.tar.gz"
+        dest: /tmp/tomcat.tar.gz
+
+    - name: Extract Tomcat
+      unarchive:
+        src: /tmp/tomcat.tar.gz
+        dest: /opt/tomcat/
+        remote_src: yes
+
+    - name: Clone app repo
+      git:
+        repo: "https://github.com/opstree/spring3hibernate.git"
+        dest: /tmp/spring3hibernate
+
+    - name: Build WAR with Maven
+      shell: mvn clean package -DskipTests
+      args:
+        chdir: /tmp/spring3hibernate
+
+    - name: Copy WAR to Tomcat webapps
+      copy:
+        src: /tmp/spring3hibernate/target/Spring3HibernateApp.war
+        dest: "{{ tomcat_home }}/webapps/spring3hibernate.war"
+        remote_src: yes
+
+    - name: Start Tomcat
+      shell: "{{ tomcat_home }}/bin/startup.sh"
+
