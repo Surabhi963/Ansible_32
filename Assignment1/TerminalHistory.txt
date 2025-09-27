@@ -1,0 +1,65 @@
+ansible --version
+ansible web -m package -a "name=acl state=present" --become
+ansible web -m group -a "name=dev-team state=present" --become
+ansible web -m group -a "name=devops-team state=present" --become
+ansible web -m group -a "name=admin-group state=present" --become
+ansible web -m user -a "name=dev1 uid=2000 group=dev-team shell=/bin/bash home=/home/dev1 create_home=yes" --become
+ansible web -m user -a "name=dev2 uid=2001 group=dev-team shell=/bin/bash home=/home/dev2 create_home=yes" --become
+ansible web -m user -a "name=dev3 uid=2002 group=dev-team shell=/bin/bash home=/home/dev3 create_home=yes" --become
+ansible web -m user -a "name=devops1 uid=2003 group=devops-team shell=/bin/zsh home=/home/devops1 create_home=yes" --become
+ansible web -m user -a "name=devops2 uid=2004 group=devops-team shell=/bin/zsh home=/home/devops2 create_home=yes" --become
+ansible web -m user -a "name=devops3 uid=2005 group=devops-team shell=/bin/zsh home=/home/devops3 create_home=yes" --become
+ansible web -m user -a "name=admin1 uid=2006 group=admin-group shell=/bin/bash home=/home/admin1 create_home=yes" --become
+ansible web -m user -a "name=admin2 uid=2007 group=admin-group shell=/bin/bash home=/home/admin2 create_home=yes" --become
+ansible web -m user -a "name=admin3 uid=2008 group=admin-group shell=/bin/bash home=/home/admin3 create_home=yes" --become
+
+for u in dev1 dev2 dev3 devops1 devops2 devops3 admin1 admin2 admin3; do ansible web -i inventory.ini -m shell -a "echo '${u}:test123' | chpasswd" --become; done
+for u in dev1 dev2 dev3 devops1 devops2 devops3 admin1 admin2 admin3; do ansible web -i inventory.ini -m command -a "chage -M 90 -W 7 $u" --become; done
+
+ansible web -i inventory.ini -m copy -a "dest=/etc/sudoers.d/devops-team content='%devops-team ALL=(ALL) NOPASSWD:ALL' owner=root group=root mode=0440" --become
+ansible web -i inventory.ini -m copy -a "dest=/etc/sudoers.d/admin-group content='%admin-group ALL=(ALL) NOPASSWD:ALL' owner=root group=root mode=0440" --become
+
+
+/etc/ansible$ ansible web -m file -a "path=/srv/teams state=directory owner=root group=root mode=2755" --become
+ansible web -m file -a "path=/srv/shared state=directory owner=root group=root mode=2775" --become
+ansible web -m file -a "path=/srv/archive state=directory owner=root group=root mode=0755" --become
+ansible web -m file -a "path=/srv/admin state=directory owner=root group=admin-group mode=2770" --become
+ansible web -m file -a "path=/srv/teams/dev-team state=directory owner=root group=dev-team mode=2770" --become
+ansible web -m file -a "path=/srv/teams/devops-team state=directory owner=root group=devops-team mode=2770" --become
+ansible web -m file -a "path=/srv/teams/admin-group state=directory owner=root group=admin-group mode=2770" --become
+ansible web -m file -a "path=/srv/projects/WebApp state=directory owner=dev1 group=dev-team mode=2770" --become
+ansible web -m file -a "path=/srv/projects/API state=directory owner=devops1 group=devops-team mode=2770" --become
+ansible web -m file -a "path=/srv/projects/Mobile state=directory owner=admin1 group=admin-group mode=2770" --become
+ansible web -m file -a "path=/home/dev1 owner=dev1 group=dev-team mode=0750 state=directory" --become
+ansible web -m file -a "path=/home/dev2 owner=dev2 group=dev-team mode=0750 state=directory" --become
+ansible web -m file -a "path=/home/dev3 owner=dev3 group=dev-team mode=0750 state=directory" --become
+ansible web -m file -a "path=/home/devops1 owner=devops1 group=devops-team mode=0750 state=directory" --become
+ansible web -m file -a "path=/home/devops2 owner=devops2 group=devops-team mode=0750 state=directory" --become
+ansible web -m file -a "path=/home/devops3 owner=devops3 group=devops-team mode=0750 state=directory" --become
+ansible web -m file -a "path=/home/admin1 owner=admin1 group=admin-group mode=0750 state=directory" --become
+ansible web -m file -a "path=/home/admin2 owner=admin2 group=admin-group mode=0750 state=directory" --become
+ansible web -m file -a "path=/home/admin3 owner=admin3 group=admin-group mode=0750 state=directory" --become
+
+ansible web -i inventory.ini -m command -a "setfacl -m g:devops-team:rx,g:admin-group:rx /srv/teams/dev-team" --become
+ansible web -i inventory.ini -m command -a "setfacl -m g:dev-team:rx,g:devops-team:rx /srv/teams/admin-group" --become
+ansible web -i inventory.ini -m command -a "setfacl -R -m u:dev1:rwx /srv/projects/WebApp" --become
+ansible web -i inventory.ini -m command -a "setfacl -R -m g:dev-team:rwx,g:devops-team:rw /srv/projects/WebApp" --become
+ansible web -i inventory.ini -m command -a "setfacl -R -m o::r /srv/projects/WebApp" --become
+ansible web -i inventory.ini -m command -a "setfacl -R -m u:devops1:rwx /srv/projects/API" --become
+ansible web -i inventory.ini -m command -a "setfacl -R -m g:devops-team:rwx,g:dev-team:rw /srv/projects/API" --become
+ansible web -i inventory.ini -m command -a "setfacl -R -m o::r /srv/projects/API" --become
+ansible web -i inventory.ini -m command -a "setfacl -R -m u:admin1:rwx /srv/projects/Mobile" --become
+ansible web -i inventory.ini -m command -a "setfacl -R -m g:admin-group:rwx,g:dev-team:rw /srv/projects/Mobile" --become
+ansible web -i inventory.ini -m command -a "setfacl -R -m o::r /srv/projects/Mobile" --become
+ansible web -i inventory.ini -m command -a "setfacl -R -m g:dev-team:rwx,g:devops-team:rwx,g:admin-group:rwx /srv/shared" --become
+ansible web -i inventory.ini -m command -a "setfacl -R -d -m g:dev-team:rwx,g:devops-team:rwx,g:admin-group:rwx /srv/shared" --become
+
+ansible web -i inventory.ini -m file -a "path=/srv/archive owner=root group=root mode=0755" --become
+ansible web -i inventory.ini -m command -a "setfacl -R -m g:dev-team:r,g:devops-team:r,g:admin-group:r,o::r /srv/archive" --become
+ansible web -i inventory.ini -m file -a "path=/srv/admin owner=root group=admin-group mode=2770" --become
+ansible web -i inventory.ini -m command -a "setfacl -R -m g:admin-group:rwx /srv/admin" --become
+ansible web -i inventory.ini -m command -a "setfacl -R -m o::--- /srv/admin" --become
+ansible web -i inventory.ini -m command -a "getent group dev-team devops-team admin-group" --become
+ansible web -i inventory.ini -m command -a "id dev1" --become
+ansible web -i inventory.ini -m command -a "getfacl /srv/projects/WebApp" --become
+ansible web -i inventory.ini -m command -a "ls -ld /home/dev1 /srv/teams/dev-team /srv/shared /srv/admin /srv/archive" --become
