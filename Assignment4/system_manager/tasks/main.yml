@@ -1,0 +1,53 @@
+#SPDX-License-Identifier: MIT-0
+---
+# tasks file for system_manager
+#  Install software packages
+- name: Install required packages
+  apt:
+    name: "{{ software_list }}"
+    state: present
+    update_cache: yes
+  become: true
+
+#  Manage system users
+- name: Ensure users are present
+  user:
+    name: "{{ item.name }}"
+    state: "{{ item.state | default('present') }}"
+    groups: "{{ item.groups | default(omit) }}"
+    uid: "{{ item.uid | default(omit) }}"
+    shell: "{{ item.shell | default('/bin/bash') }}"
+  loop: "{{ users_list }}"
+  become: true
+
+#  Clone git repositories
+- name: Clone git repositories
+  git:
+    repo: "{{ item.repo }}"
+    dest: "{{ item.dest }}"
+    version: "{{ item.version | default('HEAD') }}"
+    force: yes
+  loop: "{{ git_repos }}"
+  become: true
+
+#  Ensure directories exist
+- name: Ensure directories exist
+  file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  loop: "{{ directories }}"
+  become: true
+
+#  Apply sysctl settings
+- name: Apply sysctl system settings
+  sysctl:
+    name: "{{ item.key }}"
+    value: "{{ item.value }}"
+    state: present
+    reload: yes
+  loop: "{{ sysctl_settings | dict2items }}"
+  become: true
+

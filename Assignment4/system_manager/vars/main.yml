@@ -1,0 +1,40 @@
+#SPDX-License-Identifier: MIT-0
+---
+# vars file for system_manager
+# software packages to install
+software_list:
+  - git
+  - vim
+  - nginx
+
+# users to create
+users_list:
+  - name: alice
+    state: present
+    groups: sudo
+  - name: bob
+    state: present
+    groups: sudo
+  - name: deploy
+    uid: 1101
+    groups: sudo
+    shell: /bin/bash
+    state: present
+
+# git repositories to clone
+git_repos:
+  - repo: 'https://github.com/opstree/spring3hibernate.git'
+    dest: '/opt/spring3hibernate/'
+    version: master
+
+# Directories to ensure
+directories:
+  - "/opt/apps"
+  - "/opt/logs"
+  - "/opt/config"
+
+# System settings
+sysctl_settings:
+  vm.swappiness: 10
+  net.ipv4.ip_forward: 1
+
