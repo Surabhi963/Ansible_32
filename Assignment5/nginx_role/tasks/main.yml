@@ -1,0 +1,33 @@
+#SPDX-License-Identifier: MIT-0
+---
+# tasks file for nginx_role
+# tasks/main.yml
+- name: Detect OS type
+  ansible.builtin.set_fact:
+    pkg_name: "{{ nginx_package_ubuntu if ansible_facts['os_family'] == 'Debian' else nginx_package_centos }}"
+
+- name: Update apt cache (Ubuntu only)
+  ansible.builtin.apt:
+    update_cache: yes
+  when: ansible_facts['os_family'] == "Debian"
+
+- name: Install Nginx
+  ansible.builtin.package:
+    name: "{{ pkg_name }}"
+    state: present
+
+- name: Copy Nginx configuration from template
+  ansible.builtin.template:
+    src: nginx.conf.j2
+    dest: "{{ nginx_conf_path }}"
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart Nginx
+
+- name: Ensure Nginx is running
+  ansible.builtin.service:
+    name: "{{ nginx_service_name }}"
+    state: started
+    enabled: yes
+

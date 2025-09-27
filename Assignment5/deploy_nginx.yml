@@ -1,0 +1,9 @@
+# deploy_nginx.yml
+---
+- name: Deploy Nginx on selected OS
+  hosts: "{{ target_hosts | default('all_servers') }}"
+  become: yes
+
+  roles:
+    - nginx_role
+

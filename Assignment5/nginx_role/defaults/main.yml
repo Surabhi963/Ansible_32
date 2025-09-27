@@ -1,0 +1,14 @@
+#SPDX-License-Identifier: MIT-0
+---
+# defaults file for nginx_role
+# defaults/main.yml
+# Nginx config file path
+nginx_conf_path: "/etc/nginx/nginx.conf"
+
+# Nginx service name
+nginx_service_name: "nginx"
+
+# OS-specific package names
+nginx_package_ubuntu: "nginx"
+nginx_package_centos: "nginx-{{ nginx_version }}"
+

@@ -1,0 +1,8 @@
+#SPDX-License-Identifier: MIT-0
+---
+# vars file for nginx_role
+# vars/main.yml
+# Example: extra config directories for each OS
+nginx_extra_conf_dir_ubuntu: "/etc/nginx/conf.d"
+nginx_extra_conf_dir_centos: "/etc/nginx/conf.d"
+
